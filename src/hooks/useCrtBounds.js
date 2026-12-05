@@ -11,6 +11,14 @@ export const CRT_SCREEN_RECT = {
   bottom: 0.626,
 };
 
+/**
+ * Desktop zoom multiplier & anchor point matching `.bg-image` transform in App.css.
+ * Anchoring around (50%, 26%) keeps the top of the monitor bezel comfortably visible
+ * while enlarging the CRT terminal and keeping the power switch in view.
+ */
+export const DESKTOP_BG_ZOOM = 1.22;
+export const DESKTOP_ZOOM_ORIGIN = { x: 0.5, y: 0.26 };
+
 // Switch to the dedicated full-viewport mobile CRT frame on narrow or portrait screens
 const MOBILE_MEDIA_QUERY = '(max-width: 767px), (orientation: portrait)';
 
@@ -37,7 +45,7 @@ export function useCrtBounds(bgRef, ready = true) {
     const mobile = checkMobileFrame();
     setIsMobileFrame(mobile);
 
-    // On mobile/portrait, CSS handles the 94vw x 88dvh frame directly without image projection
+    // On mobile/portrait, CSS handles the compact CRT frame directly without image projection
     if (mobile) {
       return;
     }
@@ -53,21 +61,30 @@ export function useCrtBounds(bgRef, ready = true) {
     const containerH = img.clientHeight;
     if (!containerW || !containerH) return;
 
-    // Replicate CSS `object-fit: cover` math to locate the scaled image inside the viewport
-    const scale = Math.max(containerW / naturalW, containerH / naturalH);
-    const renderedW = naturalW * scale;
-    const renderedH = naturalH * scale;
-    const offsetX = (containerW - renderedW) / 2;
-    const offsetY = (containerH - renderedH) / 2;
+    // 1. Replicate CSS `object-fit: cover` math inside the unzoomed image container
+    const baseScale = Math.max(containerW / naturalW, containerH / naturalH);
+    const baseRenderedW = naturalW * baseScale;
+    const baseRenderedH = naturalH * baseScale;
+    const baseOffsetX = (containerW - baseRenderedW) / 2;
+    const baseOffsetY = (containerH - baseRenderedH) / 2;
 
-    // Project normalized CRT cutout bounds onto the rendered image coordinates
-    const left = Math.round(offsetX + renderedW * CRT_SCREEN_RECT.left);
-    const top = Math.round(offsetY + renderedH * CRT_SCREEN_RECT.top);
-    const width = Math.round(renderedW * (CRT_SCREEN_RECT.right - CRT_SCREEN_RECT.left));
-    const height = Math.round(renderedH * (CRT_SCREEN_RECT.bottom - CRT_SCREEN_RECT.top));
+    const baseLeft = baseOffsetX + baseRenderedW * CRT_SCREEN_RECT.left;
+    const baseTop = baseOffsetY + baseRenderedH * CRT_SCREEN_RECT.top;
+    const baseWidth = baseRenderedW * (CRT_SCREEN_RECT.right - CRT_SCREEN_RECT.left);
+    const baseHeight = baseRenderedH * (CRT_SCREEN_RECT.bottom - CRT_SCREEN_RECT.top);
 
-    // Scale typography proportionally to the projected CRT monitor width
-    const fontSize = (width * 0.038).toFixed(2);
+    // 2. Apply the same CSS `transform: scale(DESKTOP_BG_ZOOM)` around DESKTOP_ZOOM_ORIGIN
+    const originX = containerW * DESKTOP_ZOOM_ORIGIN.x;
+    const originY = containerH * DESKTOP_ZOOM_ORIGIN.y;
+
+    const left = Math.round(originX + (baseLeft - originX) * DESKTOP_BG_ZOOM);
+    const top = Math.round(originY + (baseTop - originY) * DESKTOP_BG_ZOOM);
+    const width = Math.round(baseWidth * DESKTOP_BG_ZOOM);
+    const height = Math.round(baseHeight * DESKTOP_BG_ZOOM);
+
+    // Scale typography proportionally to the zoomed CRT monitor width
+    // (0.032 keeps text readable while fitting more terminal output inside the enlarged screen)
+    const fontSize = (width * 0.032).toFixed(2);
 
     setCrtVars((prev) => {
       if (
@@ -75,7 +92,8 @@ export function useCrtBounds(bgRef, ready = true) {
         prev['--crt-top'] === `${top}px` &&
         prev['--crt-width'] === `${width}px` &&
         prev['--crt-height'] === `${height}px` &&
-        prev['--crt-font'] === `${fontSize}px`
+        prev['--crt-font'] === `${fontSize}px` &&
+        prev['--bg-zoom'] === String(DESKTOP_BG_ZOOM)
       ) {
         return prev;
       }
@@ -85,6 +103,7 @@ export function useCrtBounds(bgRef, ready = true) {
         '--crt-width': `${width}px`,
         '--crt-height': `${height}px`,
         '--crt-font': `${fontSize}px`,
+        '--bg-zoom': String(DESKTOP_BG_ZOOM),
       };
     });
   }, [bgRef]);

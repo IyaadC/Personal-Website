@@ -57,6 +57,7 @@ function readStoredBool(key, fallback) {
 function MainMenuContent({
   menuItems,
   selectedIndex,
+  terminalFocused,
   navigate,
   theme,
   sfxEnabled,
@@ -84,7 +85,7 @@ function MainMenuContent({
             key={item.path}
             className="menu-Button"
             aria-label={item.label}
-            active={selectedIndex === idx}
+            active={!terminalFocused && selectedIndex === idx}
             onClick={() => navigate(item.path, { state: { from: '/' } })}
           >
             <TypewriterText step={idx} text={item.label} speedMs={12} />
@@ -110,6 +111,7 @@ function MainMenuContent({
  * Renders the root CRT main menu (keyboard & pointer navigable) above the CLI terminal.
  */
 function MainMenu({
+  isMobileFrame,
   theme,
   sfxEnabled,
   scanlinesEnabled,
@@ -118,6 +120,7 @@ function MainMenu({
   onScanlinesChange,
 }) {
   const navigate = useNavigate();
+  const [terminalFocused, setTerminalFocused] = useState(false);
 
   const menuItems = useMemo(
     () => [
@@ -129,6 +132,33 @@ function MainMenu({
     ],
     []
   );
+
+  // Track whether the terminal <input> currently holds focus so menu selection
+  // stays visually out of the way while typing CLI commands
+  useEffect(() => {
+    function handleFocusChange() {
+      const activeEl = document.activeElement;
+      setTerminalFocused(Boolean(activeEl && activeEl.classList?.contains('terminal-input')));
+    }
+
+    function handleSlashShortcut(e) {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key === '/') {
+        e.preventDefault();
+        document.querySelector('.terminal-input')?.focus();
+      }
+    }
+
+    document.addEventListener('focusin', handleFocusChange);
+    document.addEventListener('focusout', handleFocusChange);
+    window.addEventListener('keydown', handleSlashShortcut);
+    return () => {
+      document.removeEventListener('focusin', handleFocusChange);
+      document.removeEventListener('focusout', handleFocusChange);
+      window.removeEventListener('keydown', handleSlashShortcut);
+    };
+  }, []);
 
   // Navigate to the highlighted route when Enter is pressed in keyboard menu mode
   const handleSelect = useCallback(
@@ -144,7 +174,8 @@ function MainMenu({
   const { selectedIndex } = useKeyboardMenu({
     itemCount: menuItems.length,
     onSelect: handleSelect,
-    active: true,
+    active: !terminalFocused,
+    initialIndex: isMobileFrame ? -1 : 0,
   });
 
   return (
@@ -152,6 +183,7 @@ function MainMenu({
       <MainMenuContent
         menuItems={menuItems}
         selectedIndex={selectedIndex}
+        terminalFocused={terminalFocused}
         navigate={navigate}
         theme={theme}
         sfxEnabled={sfxEnabled}
@@ -252,6 +284,7 @@ function App() {
                   path="/"
                   element={
                     <MainMenu
+                      isMobileFrame={isMobileFrame}
                       theme={theme}
                       sfxEnabled={sfxEnabled}
                       scanlinesEnabled={scanlinesEnabled}
@@ -270,6 +303,7 @@ function App() {
                   path="*"
                   element={
                     <MainMenu
+                      isMobileFrame={isMobileFrame}
                       theme={theme}
                       sfxEnabled={sfxEnabled}
                       scanlinesEnabled={scanlinesEnabled}

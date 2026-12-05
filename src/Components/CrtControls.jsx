@@ -50,7 +50,7 @@ export default function CrtControls({
           [THEME: {theme === 'amber' ? 'AMBER' : 'GREEN'}]
         </button>
       </div>
-      <span style={{ opacity: 0.72, whiteSpace: 'nowrap' }}>↑↓/ENTER • ESC</span>
+      <span style={{ opacity: 0.72, whiteSpace: 'nowrap' }}>↑↓ • ENTER/BKSP</span>
     </div>
   );
 }

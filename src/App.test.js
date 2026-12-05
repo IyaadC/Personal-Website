@@ -69,3 +69,25 @@ test('navigating to projects reveals sequential project options and details', as
 
   expect(screen.getByRole('button', { name: /BACK TO PROJECTS/i })).toBeInTheDocument();
 });
+
+test('supports PC keyboard navigation with ArrowDown, Enter, ArrowRight, and Backspace', async () => {
+  render(
+    <MemoryRouter initialEntries={['/']}>
+      <App />
+    </MemoryRouter>
+  );
+
+  // Main menu starts with Home (index 0) highlighted; ArrowDown moves to Education (index 1)
+  fireEvent.keyDown(window, { key: 'ArrowDown' });
+  fireEvent.keyDown(window, { key: 'Enter' });
+
+  expect(await screen.findByRole('button', { name: /NEXT: EXPERIENCE/i })).toBeInTheDocument();
+
+  // Enter on a subpage without a highlighted option advances NEXT -> Experience
+  fireEvent.keyDown(window, { key: 'Enter' });
+  expect(await screen.findByRole('button', { name: /NEXT: PROJECTS/i })).toBeInTheDocument();
+
+  // Backspace navigates BACK -> Education
+  fireEvent.keyDown(window, { key: 'Backspace' });
+  expect(await screen.findByRole('button', { name: /NEXT: EXPERIENCE/i })).toBeInTheDocument();
+});

@@ -233,6 +233,11 @@ export default function Terminal({
 
     if (e.key === 'ArrowUp') {
       e.preventDefault();
+      // If no history exists and input is empty, blur back to main menu keyboard navigation
+      if (history.length === 0 && userInput === '') {
+        inputRef.current?.blur();
+        return;
+      }
       if (history.length === 0) return;
       if (historyIndex === -1) {
         // Stash current unsent draft before stepping into history
@@ -316,7 +321,7 @@ export default function Terminal({
           value={userInput}
           onChange={(e) => setUserInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="help"
+          placeholder="help (or ↑↓ menu)"
           autoComplete="off"
           spellCheck={false}
         />

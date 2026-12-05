@@ -49,14 +49,16 @@ export default function TypewriterText({
     }
   }, [group?.skipAll, isComplete, completeNow]);
 
-  // Allow Space/Enter/Escape (when not focused on an interactive control) to finish typing
+  // Allow Space (when not focused on an interactive control) to finish typing
+  // without colliding with Enter (select) or Escape (back) in useKeyboardMenu
   useEffect(() => {
     if (isComplete || isStepPending) return undefined;
 
     function handleSkipKey(e) {
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'A') return;
-      if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') {
+      if (e.key === ' ') {
+        e.preventDefault();
         if (group) {
           group.triggerSkipAll();
         } else {

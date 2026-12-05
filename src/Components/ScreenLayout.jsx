@@ -30,7 +30,7 @@ function ScreenPageBody({ children, bodyStyle }) {
 /**
  * Shared layout wrapper for all CRT subpages.
  * Provides a consistent navigation header bar, glowing divider, scrollable body,
- * and a TypewriterGroup (reset whenever `groupKey` changes, e.g. switching sub-views).
+ * and a TypewriterGroup reset per `groupKey`.
  */
 export default function ScreenLayout({ children, onBack, bodyStyle, groupKey = 'root' }) {
   return (

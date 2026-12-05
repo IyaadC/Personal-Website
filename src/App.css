@@ -86,6 +86,12 @@ input, button, textarea, select {
   user-select: none;
 }
 
+/* Desktop zoom multiplier anchored on the upper monitor (synced with useCrtBounds.js) */
+.content-box:not(.content-box--mobile) .bg-image {
+  transform: scale(var(--bg-zoom, 1));
+  transform-origin: 50% 26%;
+}
+
 /* Boot gate screen shown while critical assets and fonts decode */
 .boot-screen {
   width: 100vw;
@@ -168,15 +174,19 @@ input, button, textarea, select {
   box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.65);
 }
 
-/* Dedicated Mobile / Portrait CRT Frame */
+/* Dedicated Mobile / Portrait CRT Frame: sizes naturally to content so tall
+ * portrait screens avoid excessive blank black space while still scrolling smoothly
+ * on longer project/experience views. */
 .content-box--mobile {
   background: radial-gradient(circle at center, #0e140e 0%, #020302 85%);
-  padding: 0;
+  padding: 1rem 0;
 }
 
 .content-box--mobile .bg-image {
-  opacity: 0.14;
-  filter: blur(4px) brightness(0.45);
+  opacity: 0.25;
+  filter: blur(3px) brightness(0.5);
+  transform: scale(1.1);
+  transform-origin: 50% 41%;
 }
 
 .crt-monitor-glass--mobile {
@@ -184,9 +194,13 @@ input, button, textarea, select {
   left: auto;
   top: auto;
   width: 94vw;
-  max-width: 640px;
-  height: 88dvh;
-  font-size: clamp(14px, 3.8vw, 18px);
+  max-width: 600px;
+  height: auto;
+  min-height: 44dvh;
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  font-size: clamp(15px, 4.1vw, 18px);
   background: linear-gradient(180deg, rgba(4, 8, 5, 0.98) 0%, var(--crt-bg) 100%);
   border: 3px solid #2b342b;
   border-radius: 1.25rem;
@@ -198,7 +212,25 @@ input, button, textarea, select {
 }
 
 .crt-screen--mobile {
-  padding: 1rem;
+  height: auto;
+  flex: 1;
+  min-height: 0;
+  padding: 1.05rem;
+  gap: 0.45em;
+}
+
+.crt-screen--mobile .menu-container {
+  gap: 0.6em;
+}
+
+.crt-screen--mobile .crt-page-body {
+  gap: 0.45em;
+  line-height: 1.4;
+}
+
+.crt-screen--mobile .crt-controls-bar {
+  padding-top: 0.55em;
+  margin-top: 0.5em;
 }
 
 /* CRT Main Layout Sections */

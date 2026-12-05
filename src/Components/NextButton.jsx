@@ -1,8 +1,8 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { playHoverClick, playNavClick } from '../utils/soundEngine';
 
-// Sequential page order used by the top-right NEXT button
-const NEXT_PAGE = {
+// Sequential page order used by the top-right NEXT button and ArrowRight shortcut
+export const NEXT_PAGE = {
   '/home': '/education',
   '/education': '/experience',
   '/experience': '/projects',
@@ -11,7 +11,7 @@ const NEXT_PAGE = {
 };
 
 // Display labels corresponding to each next route
-const NEXT_LABEL = {
+export const NEXT_LABEL = {
   '/home': 'EDUCATION',
   '/education': 'EXPERIENCE',
   '/experience': 'PROJECTS',

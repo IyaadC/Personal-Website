@@ -51,7 +51,7 @@ export default function Contact() {
       <TypewriterText
         as="h1"
         step={0}
-        text=">> Here are my points of contact. I'm always looking for a new project to work on. Let's get in touch!"
+        text=">> Here are my points of contact. I'm always looking for a new project to work on. Let's get in touch."
         speedMs={13}
         style={{ fontSize: '0.98em', lineHeight: 1.4 }}
       />
