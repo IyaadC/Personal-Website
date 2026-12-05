@@ -1,30 +1,32 @@
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from 'react-router-dom';
+import { playHoverClick, playNavClick } from '../utils/soundEngine';
 
-/* Component that returns to the previous page */
-export default function BackButton() {
-    //Changes to next page using navigate
-    const navigate = useNavigate();
-    //Tracks the current URL
-    const location = useLocation();
+/**
+ * Navigates back to the previous page tracked in router state (defaults to '/'),
+ * or runs a custom onBack handler when provided.
+ */
+export default function BackButton({ onBack }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  // Safety fallback if a visitor opens a subpage URL directly
+  const prevLocation = location.state?.from || '/';
 
-    //Safety check to avoid crashing if someone goes directly by URL instead of normally.
-    const prevLocation = location.state?.from || '/'; //Which page we came from (source)
-    return (
-        <button
-            className="menu-Button" //Ensures behaviour is same as menu buttons, colours etc
-            onClick={() => navigate(prevLocation)}
-            style={{
-                position: 'absolute',
-                top: '29%',
-                left: '34%',
-                zIndex:999,
-                display: 'inline-flex',
-                alignItems: 'center',
-                whiteSpace: 'nowrap',
-            }}
-        >   
-            {/*Button label. */}
-            &lt;&lt; BACK
-        </button>
-    );
+  return (
+    <button
+      type="button"
+      className="menu-Button"
+      onMouseEnter={() => playHoverClick()}
+      onClick={() => {
+        playNavClick();
+        if (onBack) {
+          onBack();
+        } else {
+          navigate(prevLocation);
+        }
+      }}
+      style={{ whiteSpace: 'nowrap' }}
+    >
+      &lt;&lt; BACK
+    </button>
+  );
 }

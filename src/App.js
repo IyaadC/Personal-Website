@@ -1,277 +1,302 @@
 import './App.css';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Route, Routes, useNavigate } from 'react-router-dom';
+
 import Button from './Components/Button';
 import Terminal from './Components/Terminal';
-import { Navigate, Route, Routes, Link, useNavigate, useLocation } from 'react-router-dom';
-
-//Pages imported
+import CrtControls from './Components/CrtControls';
+import TypewriterGroup, { useTypewriterGroup } from './Components/TypewriterGroup';
+import TypewriterText from './Components/TypewriterText';
 import Home from './pages/Home';
 import Education from './pages/Education';
 import Experience from './pages/Experience';
 import Projects from './pages/Projects';
 import Contact from './pages/Contact';
-import BackButton from './Components/BackButton';
-import NextButton from './Components/NextButton';
 
-/* SCREEN contains the elements within the terminal that will be dynamically resized using
- * function positionElements() eg- Menu, TerminalEntry, TerminalLine etc */
-const SCREEN = {
-  //Defines screen boundaries (Leave as constants for now)
-  left: 0.332,
-  top: 0.190,
-  right: 0.668,
-  bottom: 0.62,
-  //Menu coords
-  menuX: 0.05,
-  menuY: 0.08,
+import { useAssetPreloader } from './hooks/useAssetPreloader';
+import { useCrtBounds } from './hooks/useCrtBounds';
+import { useKeyboardMenu } from './hooks/useKeyboardMenu';
+import {
+  isSoundEnabled,
+  playNavClick,
+  registerAudioUnlock,
+  setSoundEnabled,
+  subscribeSound,
+} from './utils/soundEngine';
 
+const THEME_STORAGE_KEY = 'crt_theme';
+const SCANLINES_STORAGE_KEY = 'crt_scanlines_enabled';
 
-};
+/**
+ * Safely reads a string setting from localStorage with a fallback value.
+ */
+function readStoredString(key, fallback) {
+  try {
+    return window.localStorage.getItem(key) || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * Safely reads a boolean setting from localStorage with a fallback value.
+ */
+function readStoredBool(key, fallback) {
+  try {
+    const val = window.localStorage.getItem(key);
+    return val === null ? fallback : val === 'true';
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * Inner main menu body wrapped inside TypewriterGroup so menu options reveal
+ * sequentially on load or when returning via NEXT/BACK, with click-to-complete.
+ */
+function MainMenuContent({
+  menuItems,
+  selectedIndex,
+  navigate,
+  theme,
+  sfxEnabled,
+  scanlinesEnabled,
+  onThemeChange,
+  onSfxChange,
+  onScanlinesChange,
+}) {
+  const group = useTypewriterGroup();
+
+  return (
+    <div
+      className="crt-main-view"
+      onClick={(e) => {
+        // Allow clicking empty space inside the main menu to finish typing immediately
+        const tag = e.target?.tagName;
+        if (tag !== 'BUTTON' && tag !== 'INPUT') {
+          group?.triggerSkipAll();
+        }
+      }}
+    >
+      <div className="menu-container" role="navigation" aria-label="Main portfolio menu">
+        {menuItems.map((item, idx) => (
+          <Button
+            key={item.path}
+            className="menu-Button"
+            aria-label={item.label}
+            active={selectedIndex === idx}
+            onClick={() => navigate(item.path, { state: { from: '/' } })}
+          >
+            <TypewriterText step={idx} text={item.label} speedMs={12} />
+          </Button>
+        ))}
+      </div>
+
+      <hr className="screen-divider" />
+
+      <Terminal
+        theme={theme}
+        sfxEnabled={sfxEnabled}
+        scanlinesEnabled={scanlinesEnabled}
+        onThemeChange={onThemeChange}
+        onSfxChange={onSfxChange}
+        onScanlinesChange={onScanlinesChange}
+      />
+    </div>
+  );
+}
+
+/**
+ * Renders the root CRT main menu (keyboard & pointer navigable) above the CLI terminal.
+ */
+function MainMenu({
+  theme,
+  sfxEnabled,
+  scanlinesEnabled,
+  onThemeChange,
+  onSfxChange,
+  onScanlinesChange,
+}) {
+  const navigate = useNavigate();
+
+  const menuItems = useMemo(
+    () => [
+      { label: '>> Home', path: '/home' },
+      { label: '>> Education', path: '/education' },
+      { label: '>> Experience', path: '/experience' },
+      { label: '>> Projects', path: '/projects' },
+      { label: '>> Contact', path: '/contact' },
+    ],
+    []
+  );
+
+  // Navigate to the highlighted route when Enter is pressed in keyboard menu mode
+  const handleSelect = useCallback(
+    (idx) => {
+      const target = menuItems[idx];
+      if (!target) return;
+      playNavClick();
+      navigate(target.path, { state: { from: '/' } });
+    },
+    [menuItems, navigate]
+  );
+
+  const { selectedIndex } = useKeyboardMenu({
+    itemCount: menuItems.length,
+    onSelect: handleSelect,
+    active: true,
+  });
+
+  return (
+    <TypewriterGroup key="main-menu">
+      <MainMenuContent
+        menuItems={menuItems}
+        selectedIndex={selectedIndex}
+        navigate={navigate}
+        theme={theme}
+        sfxEnabled={sfxEnabled}
+        scanlinesEnabled={scanlinesEnabled}
+        onThemeChange={onThemeChange}
+        onSfxChange={onSfxChange}
+        onScanlinesChange={onScanlinesChange}
+      />
+    </TypewriterGroup>
+  );
+}
 
 function App() {
-  //Routing/ Navigation
-  const navigate = useNavigate();
-  const location = useLocation(); // Used so positionElements() reruns during navigation
+  const publicUrl = process.env.PUBLIC_URL || '';
 
-  //
+  // Wait for critical background artwork and DotGothic16 font before revealing the monitor
+  const { ready, bgSrc } = useAssetPreloader(publicUrl);
   const bgRef = useRef(null);
-  const menuRef = useRef(null);
-  const scanlineRef = useRef(null);
-  const dividerRef = useRef(null);
-  const terminalRef = useRef(null);
-  const backButtonref = useRef(null);
-  const nextButtonRef = useRef(null);
 
- // Refs for page containers (home, education, experience, projects, contact)
-  const pageRefs = {
-    home: useRef(null),
-    contact: useRef(null),
-    education: useRef(null),
-    experience: useRef(null),
-    projects: useRef(null),
-  };
+  // Compute desktop CRT cutout coordinates as CSS variables, or switch to mobile frame
+  const { isMobileFrame, crtVars, updateBounds } = useCrtBounds(bgRef, ready);
 
-  const { left, top, right, bottom, menuX, menuY } = SCREEN;
-  /* Runs useEffect after React renders the page.
-  */
+  const [theme, setTheme] = useState(() => readStoredString(THEME_STORAGE_KEY, 'green'));
+  const [scanlinesEnabled, setScanlinesEnabled] = useState(() =>
+    readStoredBool(SCANLINES_STORAGE_KEY, true)
+  );
+  const [sfxEnabled, setSfxEnabled] = useState(isSoundEnabled);
+
+  // Unlock Web Audio on first user interaction and keep React state synced with soundEngine
   useEffect(() => {
-    /* Function does the relevant math to scale elements so they are where they should be
-    */
-    function positionElements() {
-      
-      
-      requestAnimationFrame(() => {
-        // Gets the actual DOM elements using refs
-        const img = bgRef.current;
-        const menu = menuRef.current;
-        const scanline = scanlineRef.current;
-        const divider = dividerRef.current;
-        const terminal = terminalRef.current;
-        const back = backButtonref.current;
-        const next = nextButtonRef.current;
-        
-        // Safety check to ensure elements exist before trying to access properties
-        if (!img || !scanline) return;
+    registerAudioUnlock();
+    return subscribeSound(setSfxEnabled);
+  }, []);
 
-        //Actual pixel sizes of the image itself. Eg- 3840x2160 & Never changes
-        const naturalW = img.naturalWidth;
-        const naturalH = img.naturalHeight;
-        //How big the image element on the screen - Changes with resizing window.
-        const containerW = img.clientWidth;
-        const containerH = img.clientHeight;
-
-        //Recreates what "scale". --
-        const scale = Math.max(containerW / naturalW, containerH / naturalH);
-        const renderedW = naturalW * scale;
-        const renderedH = naturalH * scale;
-        const offsetX = (containerW - renderedW) / 2;
-        const offsetY = (containerH - renderedH) / 2;
-
-
-
-        const left = offsetX + renderedW * SCREEN.left;
-        const top = offsetY + renderedH * SCREEN.top;
-        const width = renderedW * (SCREEN.right - SCREEN.left);
-        const height = renderedH * (SCREEN.bottom - SCREEN.top);
-
-        // Position and size the scanline overlay to exactly cover the CRT screen
-        if (scanline) {
-          scanline.style.left = `${left}px`;
-          scanline.style.top = `${top}px`;
-          scanline.style.width = `${width}px`;
-          scanline.style.height = `${height}px`;
-
-
-          // Calculate the style for page containers based on the screen dimensions and position
-          const pageStyle = {
-            left: `${left + width * SCREEN.menuX}px`,
-            top: `${top + height * SCREEN.menuY}px`,
-            width: `${width * 0.90}px`,
-            height: `${height * 0.90}px`,
-            fontSize: `${width * 0.038}px`,
-          };
-          // Applies the calculated style to all page containers (home, education, experience, projects, contact)
-          Object.values(pageRefs).forEach(ref => {
-            if (ref.current) Object.assign(ref.current.style, pageStyle);
-          });
-        }
-
-        if (menu) {
-          // Position menu inside the screen (top-left area of the CRT screen)
-          menu.style.left = `${left + width * SCREEN.menuX}px`;   // 5% from screen left for menu
-          menu.style.top = `${top + height * SCREEN.menuY}px`;  // 8% from screen top for menu
-          // Font scales with screen width - apply to ALL text elements except divider
-          const buttons = menu.querySelectorAll('.menu-Button');
-          buttons.forEach(btn => {
-            btn.style.fontSize = `${width * 0.038}px`;
-          });
-        }
-        if (back) {
-          back.style.left = `${left + width * SCREEN.menuX}px`;
-          back.style.top = `${top + height * SCREEN.menuY}px`;
-          back.style.fontSize = `${width * 0.038}px`;
-
-          //Hides backButton on main menu page. Displayed on all others.
-          back.style.display = location.pathname === '/' ? 'none' : 'block';
-        }
-        if (next) {
-            next.style.left = `${left + width * (1 - SCREEN.menuX) - next.offsetWidth}px`; // right aligned
-            next.style.top = `${top + height * SCREEN.menuY}px`;
-            next.style.fontSize = `${width * 0.038}px`;
-            next.style.display = location.pathname === '/' ? 'none' : 'block';
-          }
-
-
-        requestAnimationFrame(() => {
-
-          if (menu && divider) {
-
-            const fontSize = width * 0.038;
-            const lineHeight = fontSize * 1.2;   // matches CSS line-height
-            const gap = fontSize * 0.45;   // matches CSS gap in .menu-container
-            const numButtons = menu.querySelectorAll('.menu-Button').length;
-            const menuTop = top + height * SCREEN.menuY;
-            const menuBottom = menuTop + (numButtons * lineHeight) + ((numButtons - 1) * gap);
-
-            divider.style.left = `${left + width * 0.05}px`;
-            divider.style.top = `${menuBottom + height * 0.03}px`;
-            divider.style.width = `${width * 0.90}px`;
-
-            if (terminal) {
-              const dividerBottom = menuBottom + height * 0.02 + 2;
-              terminal.style.left = `${left + width * 0.05}px`;
-              terminal.style.top = `${dividerBottom + height * 0.02}px`;
-              terminal.style.width = `${width * 0.90}px`;
-              terminal.style.fontSize = `${width * 0.04}px`;
-            }
-          }
-
-
-
-
-        });
-
-      });
+  // Persist phosphor color theme ('green' | 'amber')
+  const handleThemeChange = useCallback((nextTheme) => {
+    setTheme(nextTheme);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+    } catch {
+      // Ignore storage errors
     }
+  }, []);
 
-
-    const img = bgRef.current;
-    //Checks if window is resized. If so then calls positionElements again.
-    const ro = new ResizeObserver(positionElements);
-    ro.observe(img);
-
-
-    window.addEventListener('resize', positionElements);
-
-    //Ensures re-render is caught when navigating
-    if (img.complete) {
-      positionElements();
-      setTimeout(positionElements, 50);  // catches post-navigation render
-      setTimeout(positionElements, 250);
-      setTimeout(positionElements, 500);
-
-    } else {
-      img.addEventListener('load', positionElements);
+  // Persist scanline visibility toggle
+  const handleScanlinesChange = useCallback((nextVal) => {
+    setScanlinesEnabled(nextVal);
+    try {
+      window.localStorage.setItem(SCANLINES_STORAGE_KEY, String(nextVal));
+    } catch {
+      // Ignore storage errors
     }
+  }, []);
 
-    return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', positionElements);  // cleanup
-      img.removeEventListener('load', positionElements);
-    };
-  }, [left, top, right, bottom, menuX, menuY, location.pathname]); //Reruns whenever these vars change.
+  // Persist mechanical SFX mute/unmute toggle
+  const handleSfxChange = useCallback((nextVal) => {
+    setSoundEnabled(nextVal);
+  }, []);
 
-  function handleClick() {
-    console.log("Button clicked!");
+  // Synchronized boot gate shown while background artwork and fonts load
+  if (!ready) {
+    return (
+      <div className="App">
+        <div className="boot-screen" data-crt-theme={theme} role="status" aria-live="polite">
+          <p className="boot-screen__title">&gt;&gt; BOOTING TERMINAL...</p>
+          <p className="boot-screen__sub">INITIALIZING CRT DISPLAY &amp; PHOSPHOR FONTS</p>
+        </div>
+      </div>
+    );
   }
 
   return (
-    //Entire application wrapped around BrowserRouter.-->Enables routing.
-
     <div className="App">
       <header className="App-header">
-        <div className="content-box">
-          {/*The background and scanlines stay regardless of the route */}
-          <img ref={bgRef} className="bg-image" src={process.env.PUBLIC_URL + "/background.png"} alt="background" />
-          <img ref={scanlineRef} className="scanline-overlay" src={process.env.PUBLIC_URL + "/vhs_scanline.png"} alt="CRT Scanline Overlay" />
+        <div
+          className={`content-box${isMobileFrame ? ' content-box--mobile' : ''}`}
+          data-crt-theme={theme}
+          style={isMobileFrame ? undefined : crtVars}
+        >
+          {/* Background desk/monitor artwork (WebP with PNG fallback) */}
+          <picture>
+            <source srcSet={`${publicUrl}/background.webp`} type="image/webp" />
+            <img
+              ref={bgRef}
+              className="bg-image"
+              src={bgSrc}
+              alt="Retro CRT monitor workstation"
+              onLoad={updateBounds}
+            />
+          </picture>
 
-          {/* Content changes for each page */}
-          <Routes>
-            <Route path="/" element={
-              <>
+          {/* Persistent CRT glass container: holds both the black screen backdrop
+              and scanline overlay at exact matching dimensions & corner radius */}
+          <div className={`crt-monitor-glass${isMobileFrame ? ' crt-monitor-glass--mobile' : ''}`}>
+            <main className={`crt-screen${isMobileFrame ? ' crt-screen--mobile' : ''}`}>
+              <Routes>
+                <Route
+                  path="/"
+                  element={
+                    <MainMenu
+                      theme={theme}
+                      sfxEnabled={sfxEnabled}
+                      scanlinesEnabled={scanlinesEnabled}
+                      onThemeChange={handleThemeChange}
+                      onSfxChange={handleSfxChange}
+                      onScanlinesChange={handleScanlinesChange}
+                    />
+                  }
+                />
+                <Route path="/home" element={<Home />} />
+                <Route path="/education" element={<Education />} />
+                <Route path="/experience" element={<Experience />} />
+                <Route path="/projects" element={<Projects />} />
+                <Route path="/contact" element={<Contact />} />
+                <Route
+                  path="*"
+                  element={
+                    <MainMenu
+                      theme={theme}
+                      sfxEnabled={sfxEnabled}
+                      scanlinesEnabled={scanlinesEnabled}
+                      onThemeChange={handleThemeChange}
+                      onSfxChange={handleSfxChange}
+                      onScanlinesChange={handleScanlinesChange}
+                    />
+                  }
+                />
+              </Routes>
 
-                <div ref={menuRef} className="menu-container">
-                  <Button className="menu-Button" text=">> Home" onClick={() => navigate('/home', { state: { from: '/' } })} />
-                  <Button className="menu-Button" text=">> Education" onClick={() => navigate('/education')} />
-                  <Button className="menu-Button" text=">> Experience" onClick={() => navigate('/experience')} />
-                  <Button className="menu-Button" text=">> Projects" onClick={() => navigate('/projects')} />
-                  <Button className="menu-Button" text=">> Contact" onClick={() => navigate('/contact')} />
-                </div>
+              <CrtControls
+                sfxEnabled={sfxEnabled}
+                onToggleSfx={() => handleSfxChange(!sfxEnabled)}
+                scanlinesEnabled={scanlinesEnabled}
+                onToggleScanlines={() => handleScanlinesChange(!scanlinesEnabled)}
+                theme={theme}
+                onToggleTheme={() => handleThemeChange(theme === 'amber' ? 'green' : 'amber')}
+              />
+            </main>
 
-                <div ref={dividerRef} className='p-container' >
-                  <hr className='screen-divider' />
-                </div>
-                <div ref={terminalRef} style={{ position: 'absolute', zIndex: 998 }}>
-                  <Terminal />
-                </div>
-              </>
-            } />
-            <Route path="/home" element={
-              <div ref={pageRefs.home} style={{ position: 'absolute', zIndex: 999, overflowY: 'auto', overflowX: 'hidden' }}>
-                <Home />
-              </div>
-            } />
-            <Route path="/contact" element={
-              <div ref={pageRefs.contact} style={{ position: 'absolute', zIndex: 999, overflow: 'hidden' }}>
-                <Contact />
-              </div>
-            } />
-            <Route path="/education" element={
-              <div ref={pageRefs.education} style={{ position: 'absolute', zIndex: 999, overflow: 'hidden' }}>
-                <Education />
-              </div>
-            } />
-            <Route path="/experience" element={
-              <div ref={pageRefs.experience} style={{ position: 'absolute', zIndex: 999, overflow: 'hidden' }}>
-                <Experience />
-              </div>
-            } />
-            <Route path="/projects" element={
-              <div ref={pageRefs.projects} style={{ position: 'absolute', zIndex: 999, overflow: 'hidden' }}>
-                <Projects />
-              </div>
-            } />
-          </Routes>
-          <div ref={backButtonref} style={{ position: 'absolute', zIndex: 999 }}>
-            <BackButton />
-          </div>
-          <div ref={nextButtonRef} style={{ position: 'absolute', zIndex: 999 }}>
-            <NextButton />
+            {/* CSS scanlines & vignette clipped inside .crt-monitor-glass */}
+            {scanlinesEnabled && <div className="crt-scanlines-layer" aria-hidden="true" />}
           </div>
         </div>
       </header>
     </div>
-
   );
 }
 

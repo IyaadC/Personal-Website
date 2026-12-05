@@ -1,231 +1,447 @@
-/* global reset/normalize – run before any other rules */
- 
-
-html {
-  font-family: 'DotGothic16', monospace, sans-serif; /* pick a known, loaded font */
-  font-size: 0.8rem;              /* makes rems predictable */
-  line-height: 1.2;             /* unitless explicit line height for all text */
-
-  -webkit-text-size-adjust: 100%;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-
-*, *::before, *::after {
-  box-sizing: border-box;
-}
-
-/* 2. Remove default margins and padding from everything */
-* {
-  margin: 0;
-  padding: 0;
-}
-
-
-/* 5. Remove built-in form typography styles */
-input, button, textarea, select {
-  font: inherit;
-} 
-
-
-@import url('https://fonts.googleapis.com/css2?family=DotGothic16&display=swap');
+/* Global reset and font setup */
 @font-face {
   font-family: 'FixedsysCustomFont';
   src: url('./fonts/fixedsys.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
+  font-display: swap;
 }
 
-html { font-family: 'DotGothic16', 'FixedsysCustomFont', monospace; }
+*, *::before, *::after {
+  box-sizing: border-box;
+}
 
+* {
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-family: 'DotGothic16', 'FixedsysCustomFont', monospace, sans-serif;
+  font-size: 16px;
+  line-height: 1.25;
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+input, button, textarea, select {
+  font: inherit;
+}
+
+/* Theme variables (Vault Green default, New Vegas Amber optional) */
+.content-box,
+.boot-screen {
+  --crt-accent: #0de435;
+  --crt-accent-glow: rgba(13, 228, 53, 0.55);
+  --crt-accent-soft: rgba(13, 228, 53, 0.14);
+  --crt-bg: #030503;
+}
+
+.content-box[data-crt-theme='amber'],
+.boot-screen[data-crt-theme='amber'] {
+  --crt-accent: #ffb000;
+  --crt-accent-glow: rgba(255, 176, 0, 0.55);
+  --crt-accent-soft: rgba(255, 176, 0, 0.14);
+  --crt-bg: #050402;
+}
 
 .App {
   text-align: center;
 }
 
-.App-logo {
-  height: 40vmin;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .App-logo {
-    animation: App-logo-spin infinite 20s linear;
-  }
-}
-
 .App-header {
-  background-color: #282c34;
-  min-height: 100vh; 
-  width:100vw;
-
-  display:flex;
+  background-color: #030503;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100vw;
+  display: flex;
   justify-content: center;
   align-items: center;
   position: relative;
   overflow: hidden;
-
-  font-size: calc(0.625rem + 2vmin);
-  color: rgb(43, 193, 26);
-  
-}
-
-.App-link {
-  color: #61dafb;
-}
-
-.power-button{
-  left: 1000px;
-  padding-bottom: 10%;
-  
+  color: var(--crt-accent);
 }
 
 .content-box {
   height: 100vh;
-  width:100vw;
-
-  
-  
-  position: relative; /* Acts as the 'anchor' for menu-container */
-  display:flex;
-  overflow:hidden;
-  
+  height: 100dvh;
+  width: 100vw;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  background-color: #030503;
 }
+
 .bg-image {
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100%;
   height: 100%;
-  
   object-fit: cover;
   z-index: 0;
-}
-
-.menu-Button {
-  z-index: 999;
-  
-  position:relative;
-  background-color:transparent; 
- 
-  
-  border: none;
-  border-radius: 0px;       /* Makes it rounded */
-  cursor: pointer;
-  font-weight: bold;
-  transition: all 0.3s ease; /* Makes transitions smooth */
-  outline: none;             /* Removes the default browser ring */
-  font-family: 'DotGothic16',monospace;
-  text-transform: uppercase;
-  color: #0de435;
-  letter-spacing: 0.125rem;
-
-  display: inline-flex;       
-  align-self: flex-start;     /* stops button stretching full width */
-  width: auto;   
- 
-  
-}
-
-
-.menu-Button:hover {
-  background-color: #0de435; /* Turns white on hover */
-  color: #000000;            /* Text turns black */
-  transform: translateY(-0.5rem);
-  box-shadow: 0rem 0.625rem 1.25rem rgba(0, 0, 0, 0.3); /* Adds a shadow */
-
-  animation: blink 1.5s linear infinite;
-}
-
-@keyframes blink{
-  50%{
-    opacity: 0;
-  }
-}
-
-.scanline-overlay {
-  position: absolute;
-  
-  border-radius: 6.9rem;
-  opacity: 1;
-  z-index: 997;
   pointer-events: none;
-  overflow: hidden;
-
+  user-select: none;
 }
 
-
-.menu-container {
-  position: absolute;
-  
-  
+/* Boot gate screen shown while critical assets and fonts decode */
+.boot-screen {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  background: radial-gradient(circle at center, #081209 0%, #020402 75%);
+  color: var(--crt-accent);
+  font-family: 'DotGothic16', 'FixedsysCustomFont', monospace;
   display: flex;
   flex-direction: column;
-  align-items: flex-start; /* Aligns text to the left of the menu area */
-  gap: 0.45em;            
-  pointer-events: auto;  
-  z-index: 998;    /* Re-enables clicking for buttons */
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  text-shadow: 0 0 8px var(--crt-accent-glow);
 }
 
-.p-container{
-  font-family: DotGothic16, monospace;
+.boot-screen__title {
+  font-size: clamp(1rem, 2.5vw, 1.4rem);
+  letter-spacing: 0.14em;
+}
+
+.boot-screen__sub {
+  font-size: clamp(0.75rem, 1.8vw, 0.95rem);
+  opacity: 0.8;
+}
+
+/* Outer CRT glass container: holds both the black terminal backdrop and the
+ * scanline overlay at identical dimensions & border-radius so scanlines never
+ * bleed outside the black terminal screen. */
+.crt-monitor-glass {
+  position: absolute;
+  left: var(--crt-left, 32.8%);
+  top: var(--crt-top, 18.4%);
+  width: var(--crt-width, 34.7%);
+  height: var(--crt-height, 44.2%);
+  font-size: var(--crt-font, 14px);
+  background-color: var(--crt-bg);
+  border-radius: 6.5% / 9%;
+  overflow: hidden;
+  z-index: 15;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.85);
+}
+
+/* Inner padded terminal viewport inside the CRT monitor glass */
+.crt-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 7% 5% 4.5% 5%;
+  color: var(--crt-accent);
+  font-family: 'DotGothic16', 'FixedsysCustomFont', monospace;
+  display: flex;
+  flex-direction: column;
+  z-index: 20;
+  text-align: left;
+  text-shadow: 0 0 6px var(--crt-accent-glow);
+  animation: crt-flicker-in 260ms ease-out;
+}
+
+/* Lightweight CSS scanline & radial vignette layer matching .crt-monitor-glass 1:1 */
+.crt-scanlines-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.28) 2px,
+      rgba(0, 0, 0, 0.28) 4px
+    ),
+    radial-gradient(
+      ellipse at center,
+      rgba(0, 0, 0, 0) 58%,
+      rgba(0, 0, 0, 0.55) 100%
+    );
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.65);
+}
+
+/* Dedicated Mobile / Portrait CRT Frame */
+.content-box--mobile {
+  background: radial-gradient(circle at center, #0e140e 0%, #020302 85%);
+  padding: 0;
+}
+
+.content-box--mobile .bg-image {
+  opacity: 0.14;
+  filter: blur(4px) brightness(0.45);
+}
+
+.crt-monitor-glass--mobile {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 94vw;
+  max-width: 640px;
+  height: 88dvh;
+  font-size: clamp(14px, 3.8vw, 18px);
+  background: linear-gradient(180deg, rgba(4, 8, 5, 0.98) 0%, var(--crt-bg) 100%);
+  border: 3px solid #2b342b;
+  border-radius: 1.25rem;
+  box-shadow:
+    0 0 0 2px #101510,
+    0 18px 45px rgba(0, 0, 0, 0.85),
+    inset 0 0 24px rgba(0, 0, 0, 0.8),
+    inset 0 0 12px var(--crt-accent-soft);
+}
+
+.crt-screen--mobile {
+  padding: 1rem;
+}
+
+/* CRT Main Layout Sections */
+.crt-main-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 0.45em;
+}
+
+.crt-header-bar {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5em;
+  flex-shrink: 0;
+  min-height: 1.3em;
+}
+
+.crt-page-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-top: 0.35em;
+  padding-right: 0.25em;
+  display: flex;
+  flex-direction: column;
+}
+
+.crt-controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35em 0.6em;
+  padding-top: 0.35em;
+  margin-top: auto;
+  border-top: 1px solid var(--crt-accent-soft);
+  flex-shrink: 0;
+  font-size: 0.68em;
+}
+
+.crt-controls-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45em;
+}
+
+.crt-control-btn {
+  background: transparent;
+  border: 1px solid var(--crt-accent-soft);
+  color: var(--crt-accent);
+  font-family: inherit;
+  font-size: 1em;
+  padding: 0.12em 0.42em;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.crt-control-btn:hover,
+.crt-control-btn:focus-visible {
+  background-color: var(--crt-accent);
+  color: #000000;
+  border-color: var(--crt-accent);
+  outline: none;
+}
+
+/* Menu buttons & active keyboard selection */
+.menu-container {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  position: absolute;
-  z-index: 999;
+  gap: 0.4em;
+  flex-shrink: 0;
+}
+
+.menu-Button {
+  position: relative;
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0.06em 0.28em;
+  cursor: pointer;
+  font-weight: bold;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  outline: none;
+  font-family: 'DotGothic16', 'FixedsysCustomFont', monospace;
+  text-transform: uppercase;
+  color: var(--crt-accent);
+  letter-spacing: 0.08em;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.35em;
+  width: auto;
+  text-align: left;
+  font-size: 1em;
+}
+
+.menu-Button:hover,
+.menu-Button:focus-visible,
+.menu-Button--active {
+  background-color: var(--crt-accent);
+  color: #000000;
+  text-shadow: none;
+  box-shadow: 0 0 10px var(--crt-accent-glow);
+  animation: button-blink 1.4s linear infinite;
+}
+
+.menu-Button--active {
+  transform: translateX(0.25em);
+}
+
+@keyframes button-blink {
+  50% {
+    opacity: 0.68;
+  }
 }
 
 .screen-divider {
   border: none;
-  border-top: 3px solid #0de435;
+  border-top: 2px solid var(--crt-accent);
   width: 100%;
-  margin: 0;
-  opacity: 0.6;
-  box-shadow: 0 0 6px #0de435;
-  transition: all 0.3s ease;
+  margin: 0.2em 0;
+  opacity: 0.7;
+  box-shadow: 0 0 6px var(--crt-accent-glow);
+  flex-shrink: 0;
 }
 
-
-.cursor {
-  font-size: 0.8rem;
-  display: inline-block;
-  /* Define the animation properties */
-  animation: blink 1s step-end infinite;
+/* Terminal UI */
+.terminal-shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  font-size: 0.85em;
+  color: var(--crt-accent);
 }
 
-@keyframes blink {
-  from, to {
-    color: transparent;
-  }
-  50% {
-    color: white; 
-  }
+.terminal-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28em;
+  padding-right: 0.2em;
+  margin-bottom: 0.3em;
 }
 
+.terminal-entry {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: break-word;
+  line-height: 1.3;
+}
 
+.terminal-entry--cmd {
+  color: #ffffff;
+  opacity: 0.9;
+}
 
-.terminal-input {
+.terminal-entry--resp {
+  color: var(--crt-accent);
+}
+
+.terminal-input-row {
   display: flex;
   flex-direction: row;
+  align-items: center;
   width: 100%;
-  font-family: 'DotGothic16', monospace;
-  font-size: smaller;
-  padding-left:  .5ch;
-  padding-top: .5ch;
+  flex-shrink: 0;
+}
+
+.terminal-prompt {
+  white-space: nowrap;
+  color: #ffffff;
+  font-size: 0.92em;
+}
+
+.terminal-input {
+  flex: 1;
+  min-width: 0;
   background-color: transparent;
-  color: white;
   border: none;
   outline: none;
-  caret-color:white;
-  caret-shape: block;
-  
-  
+  color: #ffffff;
+  padding-left: 0.35em;
+  font-family: inherit;
+  font-size: 0.92em;
+  caret-color: var(--crt-accent);
 }
-/* Webkit browsers (Chrome, Edge, Safari) */
+
+/* Typewriter cursor */
+.typewriter-cursor {
+  display: inline-block;
+  margin-left: 0.15em;
+  animation: cursor-blink 0.9s step-end infinite;
+}
+
+@keyframes cursor-blink {
+  from, to {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes crt-flicker-in {
+  0% {
+    opacity: 0;
+    filter: brightness(1.4);
+  }
+  55% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1);
+  }
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .menu-Button:hover,
+  .menu-Button:focus-visible,
+  .menu-Button--active,
+  .typewriter-cursor,
+  .crt-screen {
+    animation: none;
+  }
+}
+
+/* Custom CRT scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 5px;
 }
 
 ::-webkit-scrollbar-track {
@@ -233,18 +449,17 @@ html { font-family: 'DotGothic16', 'FixedsysCustomFont', monospace; }
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #0de435;
+  background: var(--crt-accent);
   border-radius: 3px;
   opacity: 0.6;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #0de435;
-  box-shadow: 0 0 6px #0de435;  /* glowing effect on hover */
+  background: var(--crt-accent);
+  box-shadow: 0 0 6px var(--crt-accent-glow);
 }
 
 * {
-  scrollbar-color: #0de435 transparent;  /* thumb color, track color */
+  scrollbar-color: var(--crt-accent) transparent;
   scrollbar-width: thin;
 }
-

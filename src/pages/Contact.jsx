@@ -1,101 +1,76 @@
-import React from 'react';
+import React, { useCallback, useMemo } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { FaGithub, FaLinkedin } from 'react-icons/fa';
 import { MdEmail } from 'react-icons/md';
+import ScreenLayout from '../Components/ScreenLayout';
+import TypewriterText from '../Components/TypewriterText';
+import { useKeyboardMenu } from '../hooks/useKeyboardMenu';
+import { playHoverClick, playNavClick } from '../utils/soundEngine';
 
+// External contact links displayed as terminal buttons
+const CONTACT_LINKS = [
+  { label: 'GITHUB', href: 'https://github.com/IyaadC', icon: 'github' },
+  { label: 'LINKEDIN', href: 'https://www.linkedin.com/in/iyaad-cassim-792021259/', icon: 'linkedin' },
+  { label: 'EMAIL', href: 'mailto:iyaadcassim2001@gmail.com', icon: 'email' },
+];
+
+/**
+ * Contact page: sequentially types the greeting and contact links with hover/click SFX
+ * and ArrowUp/ArrowDown + Enter keyboard support.
+ */
 export default function Contact() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const linkIcons = useMemo(
+    () => ({
+      github: <FaGithub />,
+      linkedin: <FaLinkedin />,
+      email: <MdEmail />,
+    }),
+    []
+  );
+
+  // Open the selected contact link when activated via Enter
+  const handleSelect = useCallback((idx) => {
+    const item = CONTACT_LINKS[idx];
+    if (!item) return;
+    playNavClick();
+    window.open(item.href, '_blank', 'noopener,noreferrer');
+  }, []);
+
+  const { selectedIndex } = useKeyboardMenu({
+    itemCount: CONTACT_LINKS.length,
+    onSelect: handleSelect,
+    onBack: () => navigate(location.state?.from || '/'),
+    active: true,
+  });
+
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'column',
-      zIndex: 999,
-      color: '#0de435',
-      fontFamily: 'DotGothic16, monospace',
-      width: '100%',
-      height: '100%',
-    }}>
-      {/* Space for back button */}
-      <div style={{ height: '1.2em', flexShrink: 0 }} />
+    <ScreenLayout groupKey="contact" bodyStyle={{ gap: '0.85em', paddingTop: '0.6em' }}>
+      <TypewriterText
+        as="h1"
+        step={0}
+        text=">> Here are my points of contact. I'm always looking for a new project to work on. Let's get in touch!"
+        speedMs={13}
+        style={{ fontSize: '0.98em', lineHeight: 1.4 }}
+      />
 
-      {/* Divider */}
-      <hr className="screen-divider" style={{
-        width: '100%',
-        margin: '0.3em 0',
-        flexShrink: 0
-      }} />
-
-      {/* Content styling*/}
-      <div style={{
-        flex: 1,
-        overflowY: 'auto',
-        paddingTop: '1em',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1em',
-      }}>
-        <h1 style={{
-          fontFamily: 'DotGothic16, monospace',
-          marginBottom: '0.5em',
-          fontSize: '1em'
-        }}>
-          &gt;&gt; Here are my points of contact. I'm always looking for a new project to work on. Let's get in touch! •ᴗ•
-        </h1>
-
-        {/*GitHub Button*/}
-        <a href="https://github.com/IyaadC"
+      {CONTACT_LINKS.map((item, idx) => (
+        <a
+          key={item.label}
+          href={item.href}
           target="_blank"
           rel="noopener noreferrer"
-          style={{
-            textDecoration: 'none'
-          }}>
-          <button className="menu-Button" style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5em',
-            fontFamily: 'DotGothic16, monospace',
-            whiteSpace: 'nowrap',
-          }}>
-
-            &gt;&gt;<FaGithub /> GITHUB
-          </button>
+          aria-label={item.label}
+          className={`menu-Button${selectedIndex === idx ? ' menu-Button--active' : ''}`}
+          style={{ textDecoration: 'none' }}
+          onMouseEnter={() => playHoverClick()}
+          onClick={playNavClick}
+        >
+          &gt;&gt; {linkIcons[item.icon]} <TypewriterText step={idx + 1} text={item.label} speedMs={14} />
         </a>
-
-        {/*LinkedIn Button*/}
-        <a href="https://www.linkedin.com/in/iyaad-cassim-792021259/"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            textDecoration: 'none'
-          }}>
-          <button className="menu-Button" style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5em',
-            fontFamily: 'DotGothic16, monospace',
-            whiteSpace: 'nowrap',
-          }}>
-            &gt;&gt;<FaLinkedin /> LINKEDIN
-          </button>
-        </a>
-
-        {/*Email  Button*/}
-        <a href="mailto:iyaadcassim2001@gmail.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            textDecoration: 'none'
-          }}>
-          <button className="menu-Button" style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5em',
-            fontFamily: 'DotGothic16, monospace',
-            whiteSpace: 'nowrap',
-          }}>
-            &gt;&gt;<MdEmail /> EMAIL
-          </button>
-        </a>
-
-      </div>
-    </div>
+      ))}
+    </ScreenLayout>
   );
 }

@@ -1,140 +1,72 @@
-import React, { useState } from "react";
+import React from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import ScreenLayout from '../Components/ScreenLayout';
+import TypewriterText from '../Components/TypewriterText';
+import { useKeyboardMenu } from '../hooks/useKeyboardMenu';
 
+/**
+ * Education section: renders the Bachelor's degree details directly without
+ * requiring an extra sub-menu click, revealed with trailing typewriter steps.
+ */
 export default function Education() {
-  const [view, setView] = useState('menu');
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Escape navigates directly back to the previous route (or main menu)
+  useKeyboardMenu({
+    itemCount: 0,
+    onBack: () => navigate(location.state?.from || '/'),
+    active: true,
+  });
 
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'column',
-      color: '#0de435',
-      fontFamily: 'DotGothic16, monospace',
-      width: '100%',
-      height: '100%',
-    }}>
-      <div style={{ height: '1.2em', flexShrink: 0 }} />
-      <hr className="screen-divider"
-        style={{
-          width: '100%',
-          margin: '0.3em 0',
-          flexShrink: 0
-        }} />
+    <ScreenLayout groupKey="education-direct" bodyStyle={{ fontSize: '0.82em' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3em' }}>
+        <TypewriterText
+          as="h1"
+          step={0}
+          text=">> EDUCATION : BACHELOR'S DEGREE"
+          speedMs={14}
+          style={{ fontSize: '1.35em', marginBottom: '0.35em' }}
+        />
 
-      <div style={{
-        flex: 1,
-        overflowY: 'auto',
-        paddingTop: '0.5em',
-        display: 'flex',
-        flexDirection: 'column',
-        fontSize: '0.8em'
-      }}>
+        <div style={{ display: 'flex', flexDirection: 'row', gap: '1em', width: '100%', alignItems: 'flex-start' }}>
+          {/* Grid aligns field labels on the left and values on the right */}
+          <div
+            style={{
+              flex: 1,
+              display: 'grid',
+              gridTemplateColumns: 'auto 1fr',
+              gap: '0.35em 0.6em',
+              alignContent: 'start',
+              alignItems: 'start',
+              textAlign: 'left',
+            }}
+          >
+            <p><strong><TypewriterText step={1} text="University:" speedMs={10} /></strong></p>
+            <p><TypewriterText step={2} text="University of Melbourne" speedMs={10} /></p>
 
-        {view === 'menu' && (
-          <div style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.8em'
-          }}>
-            <h1 style={{
-              fontSize: '1.5em'
-            }}>
-              &gt;&gt; EDUCATION</h1>
-            <button className="menu-Button"
-              onClick={() => setView('bachelors')}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                whiteSpace: 'nowrap'
-              }}>
-              &gt;&gt; BACHELORS DEGREE
-            </button>
-            {/* If I add any certificates, can add a button for them here. */}
-            {/*
-            <button className="menu-Button"
-              onClick={() => setView('certificate')}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                whiteSpace: 'nowrap'
-              }}>
-              &gt;&gt; CERTIFICATE
-            </button>
-            */}
+            <p><strong><TypewriterText step={3} text="Degree:" speedMs={10} /></strong></p>
+            <p><TypewriterText step={4} text="Bachelor of Science in Computing and Software Systems" speedMs={9} /></p>
+
+            <p><strong><TypewriterText step={5} text="Graduation Date:" speedMs={10} /></strong></p>
+            <p><TypewriterText step={6} text="Dec 2025" speedMs={10} /></p>
           </div>
-        )}
-        
-        {view === 'bachelors' && (
-          <div style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.1em'
-          }}>
-            <button className="menu-Button"
-              onClick={() => setView('menu')}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                whiteSpace: 'nowrap'
-              }}>
-              &gt;&gt; BACK TO EDUCATION
-            </button>
-            <hr className="screen-divider"
-              style={{
-                width: '100%',
-                margin: '0.3em 0'
-              }} />
-            <h1 style={{
-              fontSize: '1.5em'
-            }}>
-              &gt;&gt; BACHELORS DEGREE</h1>
-            <div style={{
-              display: 'flex',
-              flexDirection: 'row',
-              gap: '1em',
-              width: '100%',
-              alignItems: 'flex-start'
-            }}>
-              <div style={{
-                flex: 1,
-                display: 'grid',
-                gridTemplateColumns: 'auto 1fr',
-                gap: '0.3em 0.5em',
-                alignContent: 'start',
-                alignItems: 'start',
-                textAlign: 'left',
-              }}>
-                <p><strong>University:</strong></p>
-                <p style={{ whiteSpace: 'nowrap' }}>University of Melbourne</p>
 
-                <p><strong>Degree:</strong></p>
-                <p>Bachelor of Science in Computing and Software Systems</p>
-
-                <p><strong>Graduation Date:</strong></p>
-                <p style={{ whiteSpace: 'nowrap' }}>Dec 2025</p>
-              </div>
-              <img src={process.env.PUBLIC_URL + "/unimelb-logo.png"} alt="University Logo" style={{
-                width: '25%', padding: '0.5em', border: '2px solid #0de435',
-                boxShadow: '0 0 8px #0de435', flexShrink: 0,
-              }} />
-            </div>
-          </div>
-        )}
-        {/* View for certificate, if I get around to adding any certificates. */}
-        {/*
-        {view === 'certificate' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5em' }}>
-            <button className="menu-Button" onClick={() => setView('menu')}
-              style={{ display: 'inline-flex', alignItems: 'center', whiteSpace: 'nowrap' }}>
-              &gt;&gt; BACK TO EDUCATION
-            </button>
-            <hr className="screen-divider" style={{ width: '100%', margin: '0.3em 0' }} />
-            <h1 style={{ fontSize: '1.5em' }}>&gt;&gt; CERTIFICATE</h1>
-            <p style={{ fontSize: '1em' }}>Certificate info to be entered..</p>
-          </div>
-        )}
-          */}
-
+          <img
+            src={`${process.env.PUBLIC_URL}/unimelb-logo.png`}
+            alt="University of Melbourne Logo"
+            style={{
+              width: '24%',
+              maxWidth: '96px',
+              padding: '0.4em',
+              border: '2px solid var(--crt-accent)',
+              boxShadow: '0 0 8px var(--crt-accent-glow)',
+              flexShrink: 0,
+            }}
+          />
+        </div>
       </div>
-    </div>
+    </ScreenLayout>
   );
 }

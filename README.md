@@ -1,41 +1,37 @@
 # Iyaad's Personal Portfolio Website
 
-This is my fallout inspired CRT terminal style portfolio website I build using React.js.
+A Fallout-inspired CRT terminal portfolio website built with React.
 
 ## Features
 
-- CRT Terminal with aesthetic scanline overlay.
-- Modular reuseable components.
-- Clean maintainable structure for codebase.
-- Terminal on main page for navigation via commands.
-- Responsive Dynamic scaling to all screen sizes on PC.
-- Pages for: Home(About me), Education, Experience, Projects, Contact.
+- Synchronized CRT boot preloader (`background.webp` with PNG fallback + font readiness timeout).
+- Responsive CRT display projection on desktop/landscape and dedicated mobile CRT bezel frame on narrow/portrait screens.
+- Lightweight CSS CRT scanline & vignette overlay (no multi-megabyte scanline image).
+- Interactive terminal shell with command history (`↑`/`↓`), `Tab` autocomplete, typewriter reveals, and easter-egg commands (`whoami`, `ls`, `skills`, `theme`, `sfx`, `scanlines`, `robco`, `sudo`, `help`, `clear`).
+- Procedural Web Audio API mechanical typewriter and UI click sound effects with `[SFX: ON/OFF]`, `[SCANLINES: ON/OFF]`, and `[THEME: GREEN/AMBER]` controls.
+- Full keyboard menu navigation (`↑`/`↓` + `Enter`, `Esc` to go back).
+- Pages for Home (About), Education, Experience, Projects, and Contact.
 
 ## Tech Stack
-- React.js
-- HTML/ Tailwind CSS
-- Javascript
+- React.js (`react-router-dom` `HashRouter`)
+- CSS3 (Custom Properties, Flexbox, CSS Scanlines)
+- Web Audio API
+- JavaScript
 
 ### Prerequisites
-- npm 
+- npm
 - Node.js
 
 ## Available Scripts
 
 ### `npm start`
-Runs the app in development mode at [http://localhost:3000](http://localhost:3000). The page reloads automatically when you make changes.
+Runs the app in development mode at [http://localhost:3000](http://localhost:3000).
 
 ### `npm run build`
-Builds the app for production into the `build` folder. Bundles and optimizes React for best performance.
+Builds the app for production into the `build` folder.
 
 ### `npm test`
 Launches the test runner in interactive watch mode.
 
-### `npm run eject`
-**Note: this is a one way operation and cannot be undone.** Exposes all configuration files for full control over the build setup.
-
-### `npm run dev`
-Starts the dev server
-
 ### `npm run deploy`
-Deploys the final build to Github Pages.
+Deploys the final build to GitHub Pages.

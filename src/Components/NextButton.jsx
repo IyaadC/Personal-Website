@@ -1,48 +1,49 @@
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from 'react-router-dom';
+import { playHoverClick, playNavClick } from '../utils/soundEngine';
 
-//Routing for next page
+// Sequential page order used by the top-right NEXT button
 const NEXT_PAGE = {
-  '/home':       '/education',
-  '/education':  '/experience',
+  '/home': '/education',
+  '/education': '/experience',
   '/experience': '/projects',
-  '/projects':   '/contact',
-  '/contact':    '/',
-};
-//Labels for the next button, matching the above routes
-const NEXT_LABEL = {
-    '/home':       'EDUCATION',
-    '/education':  'EXPERIENCE',
-    '/experience': 'PROJECTS',
-    '/projects':   'CONTACT',
-    '/contact':    'MAIN MENU',
+  '/projects': '/contact',
+  '/contact': '/',
 };
 
-//Component that navigates to the next page in the sequence defined above
+// Display labels corresponding to each next route
+const NEXT_LABEL = {
+  '/home': 'EDUCATION',
+  '/education': 'EXPERIENCE',
+  '/experience': 'PROJECTS',
+  '/projects': 'CONTACT',
+  '/contact': 'MAIN MENU',
+};
+
+/**
+ * Navigates sequentially to the next portfolio section while passing `from`
+ * in router state so BackButton knows where the user came from.
+ */
 export default function NextButton() {
   const navigate = useNavigate();
   const location = useLocation();
   const current = location.pathname;
   const next = NEXT_PAGE[current];
 
-  if (!next) return null;  // don't render if no next page defined
+  if (!next) return null;
 
-  // Get the page name for the button label
   const label = NEXT_LABEL[current];
 
   return (
     <button
-    //Ensures behaviour is same as menu buttons, colours etc.
+      type="button"
       className="menu-Button"
-
-      //goes to next page using "next" and also passes the previous page it moved from using "from:current"
-      onClick={() => navigate(next, { state: { from: current } })}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        whiteSpace: 'nowrap',
+      onMouseEnter={() => playHoverClick()}
+      onClick={() => {
+        playNavClick();
+        navigate(next, { state: { from: current } });
       }}
+      style={{ whiteSpace: 'nowrap', marginLeft: 'auto' }}
     >
-      {/*Button label with next button + next page name.*/}
       &gt;&gt; NEXT: {label}
     </button>
   );
